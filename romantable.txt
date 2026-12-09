@@ -137,7 +137,7 @@ rv	りぃ
 rj	りゅ
 rk	りぇ
 rq	りょ
-n'	ん
+xn	ん
 k	ん
 a	あ
 i	い
@@ -299,7 +299,6 @@ td	ただ
 tb	たび
 ht	ひと
 bt	びと
-bb	べば
 br	ばれ
 zr	ざる
 nr	なる		DisplayAmbiguousResult

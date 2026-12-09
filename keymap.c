@@ -667,7 +667,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   [_SM] = LAYOUT_universal(
     KC_BSPC        ,KC_1         ,KC_2         ,KC_3         ,KC_DEL        ,                                     KC_DEL         ,S(KC_COMM)    ,KC_EQL         ,S(KC_DOT)     ,KC_BSPC        ,
     KC_0           ,KC_4         ,KC_5         ,KC_6         ,S(KC_5)       ,                                     S(KC_7)        ,S(KC_EQL)     ,KC_SLSH        ,S(KC_8)       ,S(KC_GRV)      ,
-    S(KC_4)        ,KC_7         ,KC_8         ,KC_9         ,S(KC_2)       ,                                     S(KC_BSLS)     ,S(KC_1)       ,S(KC_SLSH)     ,S(KC_6)       ,KC_SCLN        ,
+    S(KC_4)        ,KC_7         ,KC_8         ,KC_9         ,S(KC_2)       ,                                     S(KC_BSLS)     ,S(KC_1)       ,S(KC_SLSH)     ,S(KC_6)       ,KC_MINS        ,
     _______        ,_______      ,_______      ,_______      ,_______       ,_______     ,_______        ,_______        ,_______       ,_______        ,_______       ,_______)       ,
 };
 // clang-format on
