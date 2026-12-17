@@ -112,44 +112,44 @@ bool get_hold_on_other_key_press(uint16_t keycode, keyrecord_t *record) {
     return false;
 }
 
-void within_word(uint16_t keycode) {
-    // clang-format off
-    static const uint16_t brcts[][2] = {
-        {S(KC_QUOT), S(KC_QUOT)},
-        {S(KC_LBRC), S(KC_RBRC)},
-        {S(KC_COMM), S(KC_DOT)},
-        {S(KC_9), S(KC_0)},
-        {KC_QUOT, KC_QUOT},
-        {KC_LBRC, KC_RBRC},
-        {KC_GRV, KC_GRV},
-        {0, -1},
-    };
-    // clang-format on
-    static const uint8_t null_id      = ARRAY_SIZE(brcts) - 1;
-    static uint8_t       reception_id = null_id;
-    const uint8_t        saved_mods   = get_mods();
-    keycode &= 0xFF;
-
-    if (is_caps_word_on()) {
-        caps_word_press_user(keycode);
-    }
-    if ((saved_mods | get_weak_mods()) & MOD_LSFT) {
-        keycode |= QK_LSFT;
-    }
-    clear_weak_mods();
-    if (keycode == brcts[reception_id][1]) {
-        clear_mods();
-        tap_code(KC_LEFT);
-        set_mods(saved_mods);
-        reception_id = null_id;
-        return;
-    }
-    for (reception_id = 0; reception_id < null_id; reception_id++) {
-        if (keycode == brcts[reception_id][0]) {
-            return;
-        }
-    }
-}
+// void within_word(uint16_t keycode) {
+//     // clang-format off
+//     static const uint16_t brcts[][2] = {
+//         {S(KC_QUOT), S(KC_QUOT)},
+//         {S(KC_LBRC), S(KC_RBRC)},
+//         {S(KC_COMM), S(KC_DOT)},
+//         {S(KC_9), S(KC_0)},
+//         {KC_QUOT, KC_QUOT},
+//         {KC_LBRC, KC_RBRC},
+//         {KC_GRV, KC_GRV},
+//         {0, -1},
+//     };
+//     // clang-format on
+//     static const uint8_t null_id      = ARRAY_SIZE(brcts) - 1;
+//     static uint8_t       reception_id = null_id;
+//     const uint8_t        saved_mods   = get_mods();
+//     keycode &= 0xFF;
+//
+//     if (is_caps_word_on()) {
+//         caps_word_press_user(keycode);
+//     }
+//     if ((saved_mods | get_weak_mods()) & MOD_LSFT) {
+//         keycode |= QK_LSFT;
+//     }
+//     clear_weak_mods();
+//     if (keycode == brcts[reception_id][1]) {
+//         clear_mods();
+//         tap_code(KC_LEFT);
+//         set_mods(saved_mods);
+//         reception_id = null_id;
+//         return;
+//     }
+//     for (reception_id = 0; reception_id < null_id; reception_id++) {
+//         if (keycode == brcts[reception_id][0]) {
+//             return;
+//         }
+//     }
+// }
 
 #define BUFFER_SIZE 16
 
@@ -201,7 +201,7 @@ void send_mts_taps(mt_queue_t *mts, uint16_t keycode) {
             add_weak_mods(MOD_LSFT);
         }
         tap_code(tap_part);
-        within_word(poped_key);
+        // within_word(poped_key);
         if (poped_key == keycode) {
             // Keep keys after `keycode` pending for the next input event.
             return;
@@ -499,7 +499,7 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
 
 void post_process_record_user(uint16_t keycode, keyrecord_t *record) {
     if (record->event.pressed) {
-        within_word(keycode);
+        // within_word(keycode);
     }
 }
 

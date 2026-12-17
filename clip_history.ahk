@@ -346,9 +346,10 @@ CryptStringToBinary(str) {
 Tips(msg, delay := 1000) => (ToolTip(msg) SetTimer(ToolTip, -delay))
 
 F15:: ShowClipHistory
+F16:: Send("^!{Space}")
 F17:: Click
 F18:: Send("+{MButton}")
-F19:: Click("R")
+F19:: Escape
 F20:: Reload
 F21:: {
     static _Gui := Gui("-Caption")
