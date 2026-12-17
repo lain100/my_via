@@ -253,7 +253,7 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
     }
 
     switch (keycode) {
-        case LT(_BS, KC_Y):
+        case LT(_BS, KC_F):
         case LT(_BS, KC_3):
             if (!record->tap.count) {
                 nav_type = record->event.pressed ? NAV_TAB : NAV_NONE;
@@ -530,15 +530,15 @@ const uint16_t PROGMEM cmb_os_ctl1[]  = {KC_D, KC_W, COMBO_END};
 const uint16_t PROGMEM cmb_os_sft1[]  = {KC_L, KC_W, COMBO_END};
 const uint16_t PROGMEM cmb_os_alt1[]  = {KC_L, KC_D, COMBO_END};
 const uint16_t PROGMEM cmb_os_gui1[]  = {KC_L, KC_D, KC_W, COMBO_END};
-const uint16_t PROGMEM cmb_os_ctl2[]  = {KC_Q, KC_O, COMBO_END};
-const uint16_t PROGMEM cmb_os_sft2[]  = {KC_Q, KC_U, COMBO_END};
-const uint16_t PROGMEM cmb_os_alt2[]  = {KC_O, KC_U, COMBO_END};
-const uint16_t PROGMEM cmb_os_gui2[]  = {KC_Q, KC_O, KC_U, COMBO_END};
+const uint16_t PROGMEM cmb_os_ctl2[]  = {KC_Q, KC_U, COMBO_END};
+const uint16_t PROGMEM cmb_os_sft2[]  = {KC_Q, KC_Y, COMBO_END};
+const uint16_t PROGMEM cmb_os_alt2[]  = {KC_U, KC_Y, COMBO_END};
+const uint16_t PROGMEM cmb_os_gui2[]  = {KC_Q, KC_U, KC_Y, COMBO_END};
 const uint16_t PROGMEM cmb_ms_btn1[]  = {LSFT_T(KC_T), LCTL_T(KC_S), COMBO_END};
 const uint16_t PROGMEM cmb_ms_btn2[]  = {LALT_T(KC_R), LSFT_T(KC_T), COMBO_END};
 const uint16_t PROGMEM cmb_ms_btn3[]  = {LALT_T(KC_R), LCTL_T(KC_S), COMBO_END};
 const uint16_t PROGMEM cmb_lng1[]     = {LCTL_T(KC_S), LCS_T(KC_G), COMBO_END};
-const uint16_t PROGMEM cmb_lng2[]     = {LT(_BS, KC_Y), RCTL_T(KC_H), COMBO_END};
+const uint16_t PROGMEM cmb_lng2[]     = {LT(_BS, KC_F), RCTL_T(KC_H), COMBO_END};
 const uint16_t PROGMEM cmb_int4[]     = {KC_Z, KC_C, COMBO_END};
 const uint16_t PROGMEM cmb_os_sh1[]   = {KC_M, KC_C, COMBO_END};
 const uint16_t PROGMEM cmb_os_sh2[]   = {KC_K, KC_DOT, COMBO_END};
@@ -572,7 +572,7 @@ bool combo_should_trigger(uint16_t combo_index, combo_t *combo, uint16_t keycode
     layer_state_t layer = get_highest_layer(layer_state);
     switch (combo_index) {
         case CMB_OS_CTL2 ... CMB_OS_GUI2:
-            if (layer != _FN) {
+            if (layer == _BS) {
                 return false;
             }
             break;
@@ -594,16 +594,13 @@ bool caps_word_press_user(uint16_t keycode) {
         case KC_MINS:
             add_weak_mods(MOD_LSFT);
             return true;
-        case KC_QUOT:
-            if (IS_LAYER_ON(_NV)) {
-                return false;
-            }
         case KC_1 ... KC_0:
         case KC_SCLN:
             if (IS_LAYER_ON(_NV)) {
                 add_weak_mods(MOD_LSFT);
             }
         case KC_EQL:
+        case KC_DEL:
         case KC_BSPC:
         case S(KC_MINS):
             return true;
@@ -641,9 +638,9 @@ __attribute__((weak)) const keypos_t PROGMEM hand_swap_config[MATRIX_ROWS][MATRI
 const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   // keymap for VIA
   [_BS] = LAYOUT_universal(
-    KC_F           ,KC_L         ,KC_D         ,KC_W         ,KC_DEL        ,                                     KC_DEL         ,KC_Q          ,KC_O           ,KC_U          ,KC_J           ,
-    LGUI_T(KC_N)   ,LALT_T(KC_R) ,LSFT_T(KC_T) ,LCTL_T(KC_S) ,LCS_T(KC_G)   ,                                     LT(_BS,KC_Y)   ,RCTL_T(KC_H)  ,RSFT_T(KC_A)   ,RALT_T(KC_I)  ,RGUI_T(KC_E)   ,
-    KC_B           ,KC_Z         ,KC_M         ,KC_C         ,KC_V          ,                                     KC_X           ,KC_K          ,KC_DOT         ,KC_COMM       ,KC_MINS        ,
+    KC_B           ,KC_L         ,KC_D         ,KC_W         ,KC_DEL        ,                                     KC_DEL         ,KC_Q          ,KC_U           ,KC_Y          ,KC_X           ,
+    LGUI_T(KC_N)   ,LALT_T(KC_R) ,LSFT_T(KC_T) ,LCTL_T(KC_S) ,LCS_T(KC_G)   ,                                     LT(_BS,KC_F)   ,RCTL_T(KC_O)  ,RSFT_T(KC_A)   ,RALT_T(KC_I)  ,RGUI_T(KC_E)   ,
+    KC_H           ,KC_Z         ,KC_M         ,KC_C         ,KC_V          ,                                     KC_J           ,KC_K          ,KC_DOT         ,KC_COMM       ,KC_MINS        ,
     LT(_GM,KC_NO)  ,LALT(KC_PSCR),LSFT(KC_PSCR),KC_WHOM      ,LT(_NV,KC_SPC),LT(_FN,KC_P),LT(_FN,KC_BSPC),LT(_SM,KC_ENT) ,KC_WHOM       ,RSFT(KC_PSCR)  ,RALT(KC_PSCR) ,LT(_GM,KC_NO)) ,
 
   [_GM] = LAYOUT_universal(
