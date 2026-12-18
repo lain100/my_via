@@ -83,7 +83,7 @@ class ClipHistory {
     }
 }
 
-InitListView(row, height) {
+InitListView(row, width, height) {
     OnMessage(0x0006, (wParam, *) => wParam = 0 ? _Gui.Hide() : "")
     OnMessage(0x007B, (*) => 0)
     OnMessage(0x0100, WM_KEYDOWN)
@@ -153,12 +153,13 @@ InitListView(row, height) {
     _Gui.OnEvent("Escape", (*) => isFocused(showEdit) ? lv.Focus() : _Gui.Hide())
     _Gui.OnEvent("Close", (*) => lv.Focus())
 
-    filterEdit := _Gui.AddEdit(theme "w750 h34 vFilter -Vscroll -Tabstop -WantReturn")
+    filterEdit := _Gui.AddEdit(theme "w" width " h34 vFilter -Vscroll -Tabstop -WantReturn")
     filterEdit.SetFont("s12", "Segoe UI")
     filterEdit.OnEvent("Change", (ctrl, *) => (ApplyFilter(lv, lv.GetNext())
         (lv.GetNext() ? "" : (showEdit.Value := ctrl.Value))))
 
     lv := _Gui.AddListView(theme "wp -Hdr -Tabstop h" 4 + (height + 1) * row, [""])
+    lv.SetFont("s10", "Segoe UI")
     lv.OnEvent("Focus", (*) => ShowFocusItem(lv))
     lv.OnEvent("ItemFocus", (*) => ShowFocusItem(lv))
     lv.OnEvent("DoubleClick", (*) => CopyItem(lv))
@@ -175,7 +176,7 @@ InitListView(row, height) {
 }
 
 ShowClipHistory() {
-    static lv := InitListView(30, 18)
+    static lv := InitListView(25, 600, 21)
     try {
         Assign(lv, { page: 1, targetText: "" }).filterEdit.Value := ""
         ApplyFilter(lv)
@@ -366,7 +367,7 @@ F21:: {
     txt.Value := Trim(A_Clipboard)
     _Gui.Show()
 }
-F22:: Run("C:\Users\" A_UserName "\AppData\Local\Microsoft\WindowsApps\Microsoft.Paint_8wekyb3d8bbwe\mspaint.exe")
+F22:: Run("https://web.archive.org/web/" Trim(A_Clipboard))
 #^+t:: {
     TransDegree := WinGetTransparent("A")
     TransDegree := TransDegree ? TransDegree : 256

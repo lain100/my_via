@@ -16,104 +16,113 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#include QMK_KEYBOARD_H // IWYU pragma: keep
+#include QMK_KEYBOARD_H
+#include "keyball39.h"
 #include "quantum.h"
 
 enum keymap_layers {
-    _BS,
-    _GM,
-    _NV,
-    _FN,
-    _SM,
+  _BS,
+  _GM,
+  _NV,
+  _FN,
+  _SM,
 };
 
 #define IS_UNILATERAL_INPUT(r, m) ((m) & (1U << (r)->event.key.row))
-#define IS_EXCEPTIONAL_INPUT(k, r) (IS_UNILATERAL_INPUT(r, 0x88) || ((0x1000 | (k)) == RSFT_T(k) && get_highest_layer(layer_state) == _BS))
+#define IS_EXCEPTIONAL_INPUT(k, r)                                             \
+  (IS_UNILATERAL_INPUT(r, 0x88) ||                                             \
+   ((0x1000 | (k)) == RSFT_T(k) && get_highest_layer(layer_state) == _BS))
 
 typedef struct {
-    uint8_t index;
-    uint8_t bitmask;
+  uint8_t index;
+  uint8_t bitmask;
 } tap_bit_t;
 
-#define TAP_BIT_FROM_KEYCODE(k) ((tap_bit_t){.index = QK_MOD_TAP_GET_TAP_KEYCODE((k)) / 8, .bitmask = (1U << QK_MOD_TAP_GET_TAP_KEYCODE((k)) % 8)})
+#define TAP_BIT_FROM_KEYCODE(k)                                                \
+  ((tap_bit_t){.index = QK_MOD_TAP_GET_TAP_KEYCODE((k)) / 8,                   \
+               .bitmask = (1U << QK_MOD_TAP_GET_TAP_KEYCODE((k)) % 8)})
 
 static uint8_t pressed_keys[32];
 
-static bool        is_quick_succession_input;
-static uint16_t    inter_keycode;
+static bool is_quick_succession_input;
+static uint16_t inter_keycode;
 static keyrecord_t inter_record;
 
 static bool is_keyball_set_volume_mode;
 
 uint8_t unpack_mods(uint16_t keycode) {
-    const uint8_t mods = QK_MOD_TAP_GET_MODS(keycode);
-    return mods & 0x10 ? (mods << 4) : mods;
+  const uint8_t mods = QK_MOD_TAP_GET_MODS(keycode);
+  return mods & 0x10 ? (mods << 4) : mods;
 }
 
 bool pre_process_record_user(uint16_t keycode, keyrecord_t *record) {
-    static bool is_after_ag_input;
-    static bool is_left_side_held;
-    const bool  is_exceptional_input = (0xFF & keycode) > KC_Z || IS_EXCEPTIONAL_INPUT(keycode, record);
+  static bool is_after_ag_input;
+  static bool is_left_side_held;
+  const bool is_exceptional_input =
+      (0xFF & keycode) > KC_Z || IS_EXCEPTIONAL_INPUT(keycode, record);
 
-    if (record->event.pressed) {
-        if (is_after_ag_input) {
-            is_after_ag_input = false;
-            if ((is_left_side_held && IS_UNILATERAL_INPUT(record, 0x70)) || (!is_left_side_held && IS_UNILATERAL_INPUT(record, 0x07))) {
-                is_quick_succession_input = true;
-            }
-        }
-        const bool is_expired = timer_elapsed(inter_record.event.time) > QUICK_TAP_TERM;
-        if (is_exceptional_input || is_expired) {
-            is_quick_succession_input = false;
-            inter_keycode             = keycode;
-            if (is_expired && IS_QK_MOD_TAP(keycode) && (keycode & (QK_LALT | QK_LGUI))) {
-                is_after_ag_input = true;
-                is_left_side_held = IS_UNILATERAL_INPUT(record, 0x07);
-            }
-        }
-        inter_record = *record;
-    } else {
-        if (get_highest_layer(layer_state)) {
-            is_quick_succession_input = false;
-        } else if (keycode == inter_keycode && !is_exceptional_input) {
-            is_quick_succession_input = true;
-        }
-        const tap_bit_t tap = TAP_BIT_FROM_KEYCODE(keycode);
-        if (pressed_keys[tap.index] & tap.bitmask) {
-            pressed_keys[tap.index] &= ~tap.bitmask;
-            unregister_mods(unpack_mods(keycode));
-            record->tap.count++;
-        }
+  if (record->event.pressed) {
+    if (is_after_ag_input) {
+      is_after_ag_input = false;
+      if ((is_left_side_held && IS_UNILATERAL_INPUT(record, 0x70)) ||
+          (!is_left_side_held && IS_UNILATERAL_INPUT(record, 0x07))) {
+        is_quick_succession_input = true;
+      }
     }
-    if (keycode == LT(_SM, keycode) && IS_LAYER_OFF(_SM)) {
-        keyball_set_scroll_mode(record->event.pressed);
+    const bool is_expired =
+        timer_elapsed(inter_record.event.time) > QUICK_TAP_TERM;
+    if (is_exceptional_input || is_expired) {
+      is_quick_succession_input = false;
+      inter_keycode = keycode;
+      if (is_expired && IS_QK_MOD_TAP(keycode) &&
+          (keycode & (QK_LALT | QK_LGUI))) {
+        is_after_ag_input = true;
+        is_left_side_held = IS_UNILATERAL_INPUT(record, 0x07);
+      }
     }
-    if (keycode == LT(_GM, keycode)) {
-        is_keyball_set_volume_mode = record->event.pressed;
+    inter_record = *record;
+  } else {
+    if (get_highest_layer(layer_state)) {
+      is_quick_succession_input = false;
+    } else if (keycode == inter_keycode && !is_exceptional_input) {
+      is_quick_succession_input = true;
     }
-    return true;
+    const tap_bit_t tap = TAP_BIT_FROM_KEYCODE(keycode);
+    if (pressed_keys[tap.index] & tap.bitmask) {
+      pressed_keys[tap.index] &= ~tap.bitmask;
+      unregister_mods(unpack_mods(keycode));
+      record->tap.count++;
+    }
+  }
+  if (keycode == LT(_SM, keycode) && IS_LAYER_OFF(_SM)) {
+    keyball_set_scroll_mode(record->event.pressed);
+  }
+  if (keycode == LT(_GM, keycode)) {
+    is_keyball_set_volume_mode = record->event.pressed;
+  }
+  return true;
 }
 
 uint16_t get_quick_tap_term(uint16_t keycode, keyrecord_t *record) {
-    if (keycode == LT(_GM, keycode) || keycode == LT(_FN, keycode)) {
-        return QUICK_TAP_TERM;
-    }
-    return IS_EXCEPTIONAL_INPUT(keycode, record) ? 0 : QUICK_TAP_TERM;
+  if (keycode == LT(_GM, keycode) || keycode == LT(_FN, keycode)) {
+    return QUICK_TAP_TERM;
+  }
+  return IS_EXCEPTIONAL_INPUT(keycode, record) ? 0 : QUICK_TAP_TERM;
 }
 
 bool get_hold_on_other_key_press(uint16_t keycode, keyrecord_t *record) {
-    if (is_quick_succession_input) {
-        const tap_bit_t tap = TAP_BIT_FROM_KEYCODE(keycode);
-        pressed_keys[tap.index] |= tap.bitmask;
-        record->tap.interrupted = false;
-        record->tap.count++;
-        return true;
-    }
-    return false;
+  if (is_quick_succession_input) {
+    const tap_bit_t tap = TAP_BIT_FROM_KEYCODE(keycode);
+    pressed_keys[tap.index] |= tap.bitmask;
+    record->tap.interrupted = false;
+    record->tap.count++;
+    return true;
+  }
+  return false;
 }
 
 // void within_word(uint16_t keycode) {
-//     // clang-format off
+//   // clang-format off
 //     static const uint16_t brcts[][2] = {
 //         {S(KC_QUOT), S(KC_QUOT)},
 //         {S(KC_LBRC), S(KC_RBRC)},
@@ -124,424 +133,427 @@ bool get_hold_on_other_key_press(uint16_t keycode, keyrecord_t *record) {
 //         {KC_GRV, KC_GRV},
 //         {0, -1},
 //     };
-//     // clang-format on
-//     static const uint8_t null_id      = ARRAY_SIZE(brcts) - 1;
-//     static uint8_t       reception_id = null_id;
-//     const uint8_t        saved_mods   = get_mods();
-//     keycode &= 0xFF;
+//   // clang-format on
+//   static const uint8_t null_id = ARRAY_SIZE(brcts) - 1;
+//   static uint8_t reception_id = null_id;
+//   const uint8_t saved_mods = get_mods();
+//   keycode &= 0xFF;
 //
-//     if (is_caps_word_on()) {
-//         caps_word_press_user(keycode);
+//   if (is_caps_word_on()) {
+//     caps_word_press_user(keycode);
+//   }
+//   if ((saved_mods | get_weak_mods()) & MOD_LSFT) {
+//     keycode |= QK_LSFT;
+//   }
+//   clear_weak_mods();
+//   if (keycode == brcts[reception_id][1]) {
+//     clear_mods();
+//     tap_code(KC_LEFT);
+//     set_mods(saved_mods);
+//     reception_id = null_id;
+//     return;
+//   }
+//   for (reception_id = 0; reception_id < null_id; reception_id++) {
+//     if (keycode == brcts[reception_id][0]) {
+//       return;
 //     }
-//     if ((saved_mods | get_weak_mods()) & MOD_LSFT) {
-//         keycode |= QK_LSFT;
-//     }
-//     clear_weak_mods();
-//     if (keycode == brcts[reception_id][1]) {
-//         clear_mods();
-//         tap_code(KC_LEFT);
-//         set_mods(saved_mods);
-//         reception_id = null_id;
-//         return;
-//     }
-//     for (reception_id = 0; reception_id < null_id; reception_id++) {
-//         if (keycode == brcts[reception_id][0]) {
-//             return;
-//         }
-//     }
+//   }
 // }
 
 #define BUFFER_SIZE 16
 
 typedef struct {
-    uint16_t buffer[BUFFER_SIZE];
-    uint8_t  front;
-    uint8_t  rear;
-    uint8_t  count;
+  uint16_t buffer[BUFFER_SIZE];
+  uint8_t front;
+  uint8_t rear;
+  uint8_t count;
 } mt_queue_t;
 
 bool enqueue(mt_queue_t *buf, uint16_t data) {
-    if (buf->count >= BUFFER_SIZE) {
-        return false;
-    }
-    buf->buffer[buf->rear] = data;
-    buf->rear              = (buf->rear + 1) % BUFFER_SIZE;
-    buf->count++;
-    return true;
+  if (buf->count >= BUFFER_SIZE) {
+    return false;
+  }
+  buf->buffer[buf->rear] = data;
+  buf->rear = (buf->rear + 1) % BUFFER_SIZE;
+  buf->count++;
+  return true;
 }
 
 bool dequeue(mt_queue_t *buf, uint16_t *data) {
-    if (buf->count <= 0) {
-        return false;
-    }
-    *data      = buf->buffer[buf->front];
-    buf->front = (buf->front + 1) % BUFFER_SIZE;
-    buf->count--;
-    return true;
+  if (buf->count <= 0) {
+    return false;
+  }
+  *data = buf->buffer[buf->front];
+  buf->front = (buf->front + 1) % BUFFER_SIZE;
+  buf->count--;
+  return true;
 }
 
 static mt_queue_t lmts, rmts;
 
 void set_mts_mods(mt_queue_t *mts) {
-    uint16_t poped_key;
-    uint8_t  pended_mods = 0;
-    while (dequeue(mts, &poped_key)) {
-        pended_mods |= unpack_mods(poped_key);
-    }
-    register_mods(pended_mods);
+  uint16_t poped_key;
+  uint8_t pended_mods = 0;
+  while (dequeue(mts, &poped_key)) {
+    pended_mods |= unpack_mods(poped_key);
+  }
+  register_mods(pended_mods);
 }
 
 void send_mts_taps(mt_queue_t *mts, uint16_t keycode) {
-    uint16_t poped_key;
-    while (dequeue(mts, &poped_key)) {
-        const uint8_t tap_part = QK_MOD_TAP_GET_TAP_KEYCODE(poped_key);
-        if (is_caps_word_on()) {
-            caps_word_press_user(tap_part);
-        } else if (poped_key == S(tap_part)) {
-            add_weak_mods(MOD_LSFT);
-        }
-        tap_code(tap_part);
-        // within_word(poped_key);
-        if (poped_key == keycode) {
-            // Keep keys after `keycode` pending for the next input event.
-            return;
-        }
+  uint16_t poped_key;
+  while (dequeue(mts, &poped_key)) {
+    const uint8_t tap_part = QK_MOD_TAP_GET_TAP_KEYCODE(poped_key);
+    if (is_caps_word_on()) {
+      caps_word_press_user(tap_part);
+    } else if (poped_key == S(tap_part)) {
+      add_weak_mods(MOD_LSFT);
     }
+    tap_code(tap_part);
+    // within_word(poped_key);
+    if (poped_key == keycode) {
+      // Keep keys after `keycode` pending for the next input event.
+      return;
+    }
+  }
 }
 
 void process_pended_keys(uint16_t keycode, keyrecord_t *record) {
-    if (IS_UNILATERAL_INPUT(record, 0x88) || (keycode >= KC_RGHT && keycode <= KC_UP)) {
-        set_mts_mods(&lmts);
-        set_mts_mods(&rmts);
-        return;
-    }
-    const bool is_left_side = IS_UNILATERAL_INPUT(record, 0x07);
-    set_mts_mods(!is_left_side ? &lmts : &rmts);
-    send_mts_taps(is_left_side ? &lmts : &rmts, keycode);
+  if (IS_UNILATERAL_INPUT(record, 0x88) ||
+      (keycode >= KC_RGHT && keycode <= KC_UP)) {
+    set_mts_mods(&lmts);
+    set_mts_mods(&rmts);
+    return;
+  }
+  const bool is_left_side = IS_UNILATERAL_INPUT(record, 0x07);
+  set_mts_mods(!is_left_side ? &lmts : &rmts);
+  send_mts_taps(is_left_side ? &lmts : &rmts, keycode);
 }
 
 enum navkey_types {
-    NAV_NONE,
-    NAV_UNDO_REDO,
-    NAV_TAB,
-    NAV_HJKL,
+  NAV_NONE,
+  NAV_UNDO_REDO,
+  NAV_TAB,
+  NAV_HJKL,
 };
 
 static bool is_layer_GM_handled_anykey;
 
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
-    static bool              is_layer_GM_unabled_at_first;
-    static bool              is_layer_GM_held;
-    static bool              is_layer_SM_held;
-    static bool              is_fixed_swap_hands;
-    static bool              is_alternating_swap_hands;
-    static bool              oneshot_ignore_key_release;
-    static uint8_t           nav_keycode;
-    static enum navkey_types nav_type;
+  static bool is_layer_GM_unabled_at_first;
+  static bool is_layer_GM_held;
+  static bool is_layer_SM_held;
+  static bool is_fixed_swap_hands;
+  static bool is_alternating_swap_hands;
+  static bool oneshot_ignore_key_release;
+  static uint8_t nav_keycode;
+  static enum navkey_types nav_type;
 
-    if (oneshot_ignore_key_release && keycode != LT(_BS, 1) && !record->event.pressed) {
-        is_layer_GM_held           = false;
-        is_layer_SM_held           = false;
-        oneshot_ignore_key_release = false;
-        return false;
+  if (oneshot_ignore_key_release && keycode != LT(_BS, 1) &&
+      !record->event.pressed) {
+    is_layer_GM_held = false;
+    is_layer_SM_held = false;
+    oneshot_ignore_key_release = false;
+    return false;
+  }
+
+  if (IS_LAYER_ON(_NV)) {
+    caps_word_off();
+  } else if (is_layer_SM_held) {
+    layer_on(_SM);
+  }
+
+  switch (keycode) {
+  case LT(_BS, KC_F):
+  case LT(_BS, KC_3):
+    if (!record->tap.count) {
+      nav_type = record->event.pressed ? NAV_TAB : NAV_NONE;
     }
-
+  case QK_MOD_TAP ... QK_MOD_TAP_MAX:
     if (IS_LAYER_ON(_NV)) {
-        caps_word_off();
-    } else if (is_layer_SM_held) {
-        layer_on(_SM);
+      const uint8_t saved_mods = get_mods();
+      caps_word_on();
+      set_mods(saved_mods);
     }
-
-    switch (keycode) {
-        case LT(_BS, KC_F):
-        case LT(_BS, KC_3):
-            if (!record->tap.count) {
-                nav_type = record->event.pressed ? NAV_TAB : NAV_NONE;
-            }
-        case QK_MOD_TAP ... QK_MOD_TAP_MAX:
-            if (IS_LAYER_ON(_NV)) {
-                const uint8_t saved_mods = get_mods();
-                caps_word_on();
-                set_mods(saved_mods);
-            }
-            if (record->event.pressed && !record->tap.count) {
-                mt_queue_t *mts = IS_UNILATERAL_INPUT(record, 0x0F) ? &lmts : &rmts;
-                enqueue(mts, keycode); // discard when it overflows.
-                return false;
-            }
-            break;
-        case LT(_BS, KC_NO):
-            if (record->event.pressed) {
-                if (record->tap.count <= 1) {
-                    if (is_fixed_swap_hands) {
-                        is_fixed_swap_hands = false;
-                        swap_hands_off();
-                    } else if (is_alternating_swap_hands) {
-                        swap_hands_toggle();
-                    } else {
-                        swap_hands_on();
-                    }
-                } else {
-                    is_fixed_swap_hands       = true;
-                    is_alternating_swap_hands = false;
-                    swap_hands_on();
-                }
-            }
-            return false;
-        case LT(_BS, 1):
-            if (record->event.pressed) {
-                oneshot_ignore_key_release = true;
-            }
-            return false;
+    if (record->event.pressed && !record->tap.count) {
+      mt_queue_t *mts = IS_UNILATERAL_INPUT(record, 0x0F) ? &lmts : &rmts;
+      enqueue(mts, keycode); // discard when it overflows.
+      return false;
     }
-
-    if (is_alternating_swap_hands) {
-        if (record->event.pressed && get_highest_layer(layer_state) == _BS && IS_UNILATERAL_INPUT(record, 0x77)) {
-            mt_queue_t *mts = IS_UNILATERAL_INPUT(record, 0x0F) ? &lmts : &rmts;
-            enqueue(mts, keycode);
-            return false;
-        }
-        if (IS_UNILATERAL_INPUT(record, 0x8F)) {
-            swap_hands_on();
-            if (get_highest_layer(layer_state)) {
-                swap_hands_off();
-            }
-        } else {
-            swap_hands_off();
-        }
-    } else if (!is_fixed_swap_hands) {
-        swap_hands_off();
-    }
-
-    process_pended_keys(keycode, record);
-
-    switch (keycode) {
-        case LT(_BS, KC_F1):
-            nav_type = record->tap.count <= 1 ? NAV_UNDO_REDO : NAV_NONE;
-            return false;
-        case LT(_BS, KC_F2)... LT(_BS, KC_F5): {
-            static const uint8_t mods[2][4] = {
-                {MOD_LALT, MOD_LSFT | MOD_LCTL, MOD_LCTL, MOD_LCTL},
-                {0, 0, 0, MOD_LCTL},
-            };
-            static const uint8_t codes[4]   = {KC_APP, KC_F15, KC_F16, KC_C};
-            const uint8_t        index      = keycode - LT(_BS, KC_F2);
-            const uint8_t        saved_mods = get_mods();
-            const uint8_t        mod        = mods[!record->tap.count][index];
-            keycode                         = record->tap.count ? (index == 3 ? KC_V : KC_TAB) : codes[index];
-            if (record->event.pressed) {
-                if (keycode != KC_APP) {
-                    clear_mods();
-                }
-                register_mods(mod);
-                register_code(keycode);
-                if (mod != MOD_LALT) {
-                    set_mods(saved_mods);
-                }
-            } else {
-                unregister_code(keycode);
-            }
-            return false;
-        }
-        case LT(_BS, KC_LNG1):
-        case LT(_BS, KC_LNG2):
-            if (record->event.pressed) {
-                if (record->tap.count <= 1) {
-                    tap_code(keycode == LT(_BS, KC_LNG2) ? KC_F13 : KC_F14);
-                    if (!record->tap.count) {
-                        add_oneshot_mods(MOD_LSFT);
-                    }
-                    caps_word_off();
-                } else {
-                    caps_word_on();
-                }
-            }
-            return false;
-        case LT(_BS, KC_INT4):
-            if (record->event.pressed) {
-                register_mods(MOD_LGUI);
-                register_code(KC_SLSH);
-                unregister_mods(MOD_LGUI);
-            } else {
-                unregister_code(KC_SLSH);
-            }
-            return false;
-        case KC_RGHT ... KC_LEFT:
-            switch (nav_type) {
-                case NAV_UNDO_REDO:
-                    keycode = keycode == KC_LEFT ? KC_Z : KC_Y;
-                    break;
-                case NAV_TAB:
-                    nav_keycode = keycode;
-                    keycode     = KC_TAB;
-                    break;
-                default:
-                    return true;
-            }
-            if (record->event.pressed) {
-                const uint8_t saved_mods = get_mods();
-                switch (nav_type) {
-                    case NAV_UNDO_REDO:
-                        clear_mods();
-                        register_mods(MOD_LCTL);
-                        break;
-                    default:
-                        if (nav_keycode == KC_LEFT) {
-                            register_mods(MOD_LSFT);
-                        }
-                }
-                register_code(keycode);
-                set_mods(saved_mods);
-            } else {
-                unregister_code(keycode);
-            }
-            return false;
-        case KC_H:
-        case KC_J:
-        case KC_K:
-        case KC_L:
-            if (nav_type != NAV_HJKL) {
-                break;
-            }
-            switch (keycode) {
-                case KC_H:
-                    keycode = is_swap_hands_on() ? KC_RGHT : KC_LEFT;
-                    break;
-                case KC_J:
-                    keycode = KC_DOWN;
-                    break;
-                case KC_K:
-                    keycode = KC_UP;
-                    break;
-                default:
-                    keycode = is_swap_hands_on() ? KC_LEFT : KC_RGHT;
-            }
-            if (record->event.pressed) {
-                register_code(keycode);
-            } else {
-                unregister_code(keycode);
-            }
-            return false;
-        case LT(_SM, KC_ENT):
-            if (!record->tap.count) {
-                is_layer_SM_held = record->event.pressed;
-            }
-            break;
-        case LT(_NV, KC_SPC):
-            if (!record->tap.count) {
-                if (IS_LAYER_OFF(_GM)) {
-                    layer_clear();
-                    if (!record->event.pressed) {
-                        nav_type = NAV_NONE;
-                    }
-                }
-                if (!record->event.pressed) {
-                    unregister_mods(0xFF);
-                }
-            }
-            break;
-        case LT(_GM, KC_NO):
-            if (!record->tap.count) {
-                is_layer_GM_held = record->event.pressed;
-            }
-            if (record->event.pressed) {
-                is_layer_GM_unabled_at_first = IS_LAYER_OFF(_GM);
-            } else {
-                if (is_layer_GM_handled_anykey) {
-                    is_layer_GM_handled_anykey = false;
-                    return is_layer_GM_unabled_at_first;
-                }
-                switch (record->tap.count) {
-                    case 0:
-                        layer_clear();
-                        swap_hands_off();
-                        unregister_mods(0xFF);
-                        is_fixed_swap_hands = false;
-                    case 1:
-                        nav_type                  = NAV_NONE;
-                        is_alternating_swap_hands = false;
-                        break;
-                    default:
-                        if (IS_LAYER_ON(_GM)) {
-                            nav_type = NAV_HJKL;
-                        } else {
-                            is_alternating_swap_hands = true;
-                        }
-                }
-            }
-            break;
-        case KC_R:
-        case KC_M:
-        case KC_C:
-            if (!is_layer_GM_held) {
-                break;
-            }
-            is_layer_GM_handled_anykey = true;
-            switch (keycode) {
-                case KC_R:
-                    keycode = KC_I;
-                    break;
-                case KC_M:
-                    keycode = KC_O;
-                    break;
-                default:
-                    keycode = KC_F;
-            }
-            if (record->event.pressed) {
-                register_code(keycode);
-            } else {
-                unregister_code(keycode);
-            }
-            return false;
-    }
-    return true;
-}
-
-void post_process_record_user(uint16_t keycode, keyrecord_t *record) {
+    break;
+  case LT(_BS, KC_NO):
     if (record->event.pressed) {
-        // within_word(keycode);
+      if (record->tap.count <= 1) {
+        if (is_fixed_swap_hands) {
+          is_fixed_swap_hands = false;
+          swap_hands_off();
+        } else if (is_alternating_swap_hands) {
+          swap_hands_toggle();
+        } else {
+          swap_hands_on();
+        }
+      } else {
+        is_fixed_swap_hands = true;
+        is_alternating_swap_hands = false;
+        swap_hands_on();
+      }
     }
+    return false;
+  case LT(_BS, 1):
+    if (record->event.pressed) {
+      oneshot_ignore_key_release = true;
+    }
+    return false;
+  }
+
+  if (is_alternating_swap_hands) {
+    if (record->event.pressed && get_highest_layer(layer_state) == _BS &&
+        IS_UNILATERAL_INPUT(record, 0x77)) {
+      mt_queue_t *mts = IS_UNILATERAL_INPUT(record, 0x0F) ? &lmts : &rmts;
+      enqueue(mts, keycode);
+      return false;
+    }
+    if (IS_UNILATERAL_INPUT(record, 0x8F)) {
+      swap_hands_on();
+      if (get_highest_layer(layer_state)) {
+        swap_hands_off();
+      }
+    } else {
+      swap_hands_off();
+    }
+  } else if (!is_fixed_swap_hands) {
+    swap_hands_off();
+  }
+
+  process_pended_keys(keycode, record);
+
+  switch (keycode) {
+  case LT(_BS, KC_F1):
+    nav_type = record->tap.count <= 1 ? NAV_UNDO_REDO : NAV_NONE;
+    return false;
+  case LT(_BS, KC_F2)... LT(_BS, KC_F5): {
+    static const uint8_t mods[2][4] = {
+        {MOD_LALT, MOD_LSFT | MOD_LCTL, MOD_LCTL, MOD_LCTL},
+        {0, 0, 0, MOD_LCTL},
+    };
+    static const uint8_t codes[4] = {KC_APP, KC_F15, KC_F16, KC_C};
+    const uint8_t index = keycode - LT(_BS, KC_F2);
+    const uint8_t saved_mods = get_mods();
+    const uint8_t mod = mods[!record->tap.count][index];
+    keycode = record->tap.count ? (index == 3 ? KC_V : KC_TAB) : codes[index];
+    if (record->event.pressed) {
+      if (keycode != KC_APP) {
+        clear_mods();
+      }
+      register_mods(mod);
+      register_code(keycode);
+      if (mod != MOD_LALT) {
+        set_mods(saved_mods);
+      }
+    } else {
+      unregister_code(keycode);
+    }
+    return false;
+  }
+  case LT(_BS, KC_LNG1):
+  case LT(_BS, KC_LNG2):
+    if (record->event.pressed) {
+      if (record->tap.count <= 1) {
+        tap_code(keycode == LT(_BS, KC_LNG2) ? KC_F13 : KC_F14);
+        if (!record->tap.count) {
+          add_oneshot_mods(MOD_LSFT);
+        }
+        caps_word_off();
+      } else {
+        caps_word_on();
+      }
+    }
+    return false;
+  case LT(_BS, KC_INT4):
+    if (record->event.pressed) {
+      register_mods(MOD_LGUI);
+      register_code(KC_SLSH);
+      unregister_mods(MOD_LGUI);
+    } else {
+      unregister_code(KC_SLSH);
+    }
+    return false;
+  case KC_RGHT ... KC_LEFT:
+    switch (nav_type) {
+    case NAV_UNDO_REDO:
+      keycode = keycode == KC_LEFT ? KC_Z : KC_Y;
+      break;
+    case NAV_TAB:
+      nav_keycode = keycode;
+      keycode = KC_TAB;
+      break;
+    default:
+      return true;
+    }
+    if (record->event.pressed) {
+      const uint8_t saved_mods = get_mods();
+      switch (nav_type) {
+      case NAV_UNDO_REDO:
+        clear_mods();
+        register_mods(MOD_LCTL);
+        break;
+      default:
+        if (nav_keycode == KC_LEFT) {
+          register_mods(MOD_LSFT);
+        }
+      }
+      register_code(keycode);
+      set_mods(saved_mods);
+    } else {
+      unregister_code(keycode);
+    }
+    return false;
+  case KC_H:
+  case KC_J:
+  case KC_K:
+  case KC_L:
+    if (nav_type != NAV_HJKL) {
+      break;
+    }
+    switch (keycode) {
+    case KC_H:
+      keycode = is_swap_hands_on() ? KC_RGHT : KC_LEFT;
+      break;
+    case KC_J:
+      keycode = KC_DOWN;
+      break;
+    case KC_K:
+      keycode = KC_UP;
+      break;
+    default:
+      keycode = is_swap_hands_on() ? KC_LEFT : KC_RGHT;
+    }
+    if (record->event.pressed) {
+      register_code(keycode);
+    } else {
+      unregister_code(keycode);
+    }
+    return false;
+  case LT(_SM, KC_ENT):
+    if (!record->tap.count) {
+      is_layer_SM_held = record->event.pressed;
+    }
+    break;
+  case LT(_NV, KC_SPC):
+    if (!record->tap.count) {
+      if (IS_LAYER_OFF(_GM)) {
+        layer_clear();
+        if (!record->event.pressed) {
+          nav_type = NAV_NONE;
+        }
+      }
+      if (!record->event.pressed) {
+        unregister_mods(0xFF);
+      }
+    }
+    break;
+  case LT(_GM, KC_NO):
+    if (!record->tap.count) {
+      is_layer_GM_held = record->event.pressed;
+    }
+    if (record->event.pressed) {
+      is_layer_GM_unabled_at_first = IS_LAYER_OFF(_GM);
+    } else {
+      if (is_layer_GM_handled_anykey) {
+        is_layer_GM_handled_anykey = false;
+        return is_layer_GM_unabled_at_first;
+      }
+      switch (record->tap.count) {
+      case 0:
+        layer_clear();
+        swap_hands_off();
+        unregister_mods(0xFF);
+        is_fixed_swap_hands = false;
+      case 1:
+        nav_type = NAV_NONE;
+        is_alternating_swap_hands = false;
+        break;
+      default:
+        if (IS_LAYER_ON(_GM)) {
+          nav_type = NAV_HJKL;
+        } else {
+          is_alternating_swap_hands = true;
+        }
+      }
+    }
+    break;
+  case KC_R:
+  case KC_M:
+  case KC_C:
+    if (!is_layer_GM_held) {
+      break;
+    }
+    is_layer_GM_handled_anykey = true;
+    switch (keycode) {
+    case KC_R:
+      keycode = KC_I;
+      break;
+    case KC_M:
+      keycode = KC_O;
+      break;
+    default:
+      keycode = KC_F;
+    }
+    if (record->event.pressed) {
+      register_code(keycode);
+    } else {
+      unregister_code(keycode);
+    }
+    return false;
+  }
+  return true;
 }
+
+// void post_process_record_user(uint16_t keycode, keyrecord_t *record) {
+//   if (record->event.pressed) {
+//     within_word(keycode);
+//   }
+// }
 
 #define LCS_T(k) (MT(MOD_LCTL | MOD_LSFT, (k)))
 
 enum combos {
-    CMB_OS_CTL1,
-    CMB_OS_SFT1,
-    CMB_OS_ALT1,
-    CMB_OS_GUI1,
-    CMB_OS_CTL2,
-    CMB_OS_SFT2,
-    CMB_OS_ALT2,
-    CMB_OS_GUI2,
-    CMB_MS_BTN1,
-    CMB_MS_BTN2,
-    CMB_MS_BTN3,
-    CMB_LNG1,
-    CMB_LNG2,
-    CMB_INT4,
-    CMB_OS_SH1,
-    CMB_OS_SH2,
-    CMB_IGNR_RL1,
-    CMB_IGNR_RL2,
+  CMB_OS_CTL1,
+  CMB_OS_SFT1,
+  CMB_OS_ALT1,
+  CMB_OS_GUI1,
+  CMB_OS_CTL2,
+  CMB_OS_SFT2,
+  CMB_OS_ALT2,
+  CMB_OS_GUI2,
+  CMB_MS_BTN1,
+  CMB_MS_BTN2,
+  CMB_MS_BTN3,
+  CMB_LNG1,
+  CMB_LNG2,
+  CMB_INT4,
+  CMB_OS_SH1,
+  CMB_OS_SH2,
+  CMB_IGNR_RL1,
+  CMB_IGNR_RL2,
 };
 
-const uint16_t PROGMEM cmb_os_ctl1[]  = {KC_D, KC_W, COMBO_END};
-const uint16_t PROGMEM cmb_os_sft1[]  = {KC_L, KC_W, COMBO_END};
-const uint16_t PROGMEM cmb_os_alt1[]  = {KC_L, KC_D, COMBO_END};
-const uint16_t PROGMEM cmb_os_gui1[]  = {KC_L, KC_D, KC_W, COMBO_END};
-const uint16_t PROGMEM cmb_os_ctl2[]  = {KC_Q, KC_U, COMBO_END};
-const uint16_t PROGMEM cmb_os_sft2[]  = {KC_Q, KC_Y, COMBO_END};
-const uint16_t PROGMEM cmb_os_alt2[]  = {KC_U, KC_Y, COMBO_END};
-const uint16_t PROGMEM cmb_os_gui2[]  = {KC_Q, KC_U, KC_Y, COMBO_END};
-const uint16_t PROGMEM cmb_ms_btn1[]  = {LSFT_T(KC_T), LCTL_T(KC_S), COMBO_END};
-const uint16_t PROGMEM cmb_ms_btn2[]  = {LALT_T(KC_R), LSFT_T(KC_T), COMBO_END};
-const uint16_t PROGMEM cmb_ms_btn3[]  = {LALT_T(KC_R), LCTL_T(KC_S), COMBO_END};
-const uint16_t PROGMEM cmb_lng1[]     = {LCTL_T(KC_S), LCS_T(KC_G), COMBO_END};
-const uint16_t PROGMEM cmb_lng2[]     = {LT(_BS, KC_F), RCTL_T(KC_H), COMBO_END};
-const uint16_t PROGMEM cmb_int4[]     = {KC_Z, KC_C, COMBO_END};
-const uint16_t PROGMEM cmb_os_sh1[]   = {KC_M, KC_C, COMBO_END};
-const uint16_t PROGMEM cmb_os_sh2[]   = {KC_K, KC_DOT, COMBO_END};
+const uint16_t PROGMEM cmb_os_ctl1[] = {KC_D, KC_W, COMBO_END};
+const uint16_t PROGMEM cmb_os_sft1[] = {KC_L, KC_W, COMBO_END};
+const uint16_t PROGMEM cmb_os_alt1[] = {KC_L, KC_D, COMBO_END};
+const uint16_t PROGMEM cmb_os_gui1[] = {KC_L, KC_D, KC_W, COMBO_END};
+const uint16_t PROGMEM cmb_os_ctl2[] = {KC_Q, KC_U, COMBO_END};
+const uint16_t PROGMEM cmb_os_sft2[] = {KC_Q, KC_Y, COMBO_END};
+const uint16_t PROGMEM cmb_os_alt2[] = {KC_U, KC_Y, COMBO_END};
+const uint16_t PROGMEM cmb_os_gui2[] = {KC_Q, KC_U, KC_Y, COMBO_END};
+const uint16_t PROGMEM cmb_ms_btn1[] = {LSFT_T(KC_T), LCTL_T(KC_S), COMBO_END};
+const uint16_t PROGMEM cmb_ms_btn2[] = {LALT_T(KC_R), LSFT_T(KC_T), COMBO_END};
+const uint16_t PROGMEM cmb_ms_btn3[] = {LALT_T(KC_R), LCTL_T(KC_S), COMBO_END};
+const uint16_t PROGMEM cmb_lng1[] = {LCTL_T(KC_S), LCS_T(KC_G), COMBO_END};
+const uint16_t PROGMEM cmb_lng2[] = {LT(_BS, KC_F), RCTL_T(KC_H), COMBO_END};
+const uint16_t PROGMEM cmb_int4[] = {KC_Z, KC_C, COMBO_END};
+const uint16_t PROGMEM cmb_os_sh1[] = {KC_M, KC_C, COMBO_END};
+const uint16_t PROGMEM cmb_os_sh2[] = {KC_K, KC_DOT, COMBO_END};
 const uint16_t PROGMEM cmb_ignr_rl1[] = {KC_Z, KC_M, COMBO_END};
 const uint16_t PROGMEM cmb_ignr_rl2[] = {KC_DOT, KC_COMM, COMBO_END};
 
@@ -568,57 +580,56 @@ combo_t key_combos[] = {
 };
 // clang-format on
 
-bool combo_should_trigger(uint16_t combo_index, combo_t *combo, uint16_t keycode, keyrecord_t *record) {
-    layer_state_t layer = get_highest_layer(layer_state);
-    switch (combo_index) {
-        case CMB_OS_CTL2 ... CMB_OS_GUI2:
-            if (layer == _BS) {
-                return false;
-            }
-            break;
-        case CMB_MS_BTN1 ... CMB_MS_BTN3:
-            if (layer == _NV) {
-                return false;
-            }
+bool combo_should_trigger(uint16_t combo_index, combo_t *combo,
+                          uint16_t keycode, keyrecord_t *record) {
+  layer_state_t layer = get_highest_layer(layer_state);
+  switch (combo_index) {
+  case CMB_OS_CTL2 ... CMB_OS_GUI2:
+    if (layer == _BS) {
+      return false;
     }
-    return true;
+    break;
+  case CMB_MS_BTN1 ... CMB_MS_BTN3:
+    if (layer == _NV) {
+      return false;
+    }
+  }
+  return true;
 }
 
-uint8_t combo_ref_from_layer(uint8_t layer) {
-    return _BS;
-}
+uint8_t combo_ref_from_layer(uint8_t layer) { return _BS; }
 
 bool caps_word_press_user(uint16_t keycode) {
-    switch (keycode) {
-        case KC_A ... KC_Z:
-        case KC_MINS:
-            add_weak_mods(MOD_LSFT);
-            return true;
-        case KC_1 ... KC_0:
-        case KC_SCLN:
-            if (IS_LAYER_ON(_NV)) {
-                add_weak_mods(MOD_LSFT);
-            }
-        case KC_EQL:
-        case KC_DEL:
-        case KC_BSPC:
-        case S(KC_MINS):
-            return true;
+  switch (keycode) {
+  case KC_A ... KC_Z:
+  case KC_MINS:
+    add_weak_mods(MOD_LSFT);
+    return true;
+  case KC_1 ... KC_0:
+  case KC_SCLN:
+    if (IS_LAYER_ON(_NV)) {
+      add_weak_mods(MOD_LSFT);
     }
-    return false;
+  case KC_EQL:
+  case KC_DEL:
+  case KC_BSPC:
+  case S(KC_MINS):
+    return true;
+  }
+  return false;
 }
 
 report_mouse_t pointing_device_task_kb(report_mouse_t mouse_report) {
-    if (is_keyball_set_volume_mode) {
-        if (abs(mouse_report.x) > 1) {
-            is_layer_GM_handled_anykey = true;
-            const uint16_t keycode     = mouse_report.x > 1 ? KC_VOLU : KC_VOLD;
-            register_code(keycode);
-            unregister_code(keycode);
-        }
-        mouse_report = (report_mouse_t){};
+  if (is_keyball_set_volume_mode) {
+    if (abs(mouse_report.x) > 1) {
+      is_layer_GM_handled_anykey = true;
+      const uint16_t keycode = mouse_report.x > 1 ? KC_VOLU : KC_VOLD;
+      register_code(keycode);
+      unregister_code(keycode);
     }
-    return mouse_report;
+    mouse_report = (report_mouse_t){};
+  }
+  return mouse_report;
 }
 
 // clang-format off
@@ -670,18 +681,18 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 // clang-format on
 
 layer_state_t layer_state_set_user(layer_state_t state) {
-    // Auto enable scroll mode when the highest layer is _SM
-    keyball_set_scroll_mode(get_highest_layer(state) == _SM);
-    return state;
+  // Auto enable scroll mode when the highest layer is _SM
+  keyball_set_scroll_mode(get_highest_layer(state) == _SM);
+  return state;
 }
 
 #ifdef OLED_ENABLE
 
-#    include "lib/oledkit/oledkit.h"
+#include "lib/oledkit/oledkit.h"
 
 void oledkit_render_info_user(void) {
-    keyball_oled_render_keyinfo();
-    keyball_oled_render_ballinfo();
-    keyball_oled_render_layerinfo();
+  keyball_oled_render_keyinfo();
+  keyball_oled_render_ballinfo();
+  keyball_oled_render_layerinfo();
 }
 #endif
