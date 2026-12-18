@@ -17,7 +17,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 #include QMK_KEYBOARD_H
-#include "keyball39.h"
 #include "quantum.h"
 
 enum keymap_layers {
@@ -550,7 +549,7 @@ const uint16_t PROGMEM cmb_ms_btn1[] = {LSFT_T(KC_T), LCTL_T(KC_S), COMBO_END};
 const uint16_t PROGMEM cmb_ms_btn2[] = {LALT_T(KC_R), LSFT_T(KC_T), COMBO_END};
 const uint16_t PROGMEM cmb_ms_btn3[] = {LALT_T(KC_R), LCTL_T(KC_S), COMBO_END};
 const uint16_t PROGMEM cmb_lng1[] = {LCTL_T(KC_S), LCS_T(KC_G), COMBO_END};
-const uint16_t PROGMEM cmb_lng2[] = {LT(_BS, KC_F), RCTL_T(KC_H), COMBO_END};
+const uint16_t PROGMEM cmb_lng2[] = {LT(_BS, KC_F), RCTL_T(KC_O), COMBO_END};
 const uint16_t PROGMEM cmb_int4[] = {KC_Z, KC_C, COMBO_END};
 const uint16_t PROGMEM cmb_os_sh1[] = {KC_M, KC_C, COMBO_END};
 const uint16_t PROGMEM cmb_os_sh2[] = {KC_K, KC_DOT, COMBO_END};
