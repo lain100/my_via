@@ -550,10 +550,10 @@ const uint16_t PROGMEM cmb_ms_btn2[] = {LALT_T(KC_R), LSFT_T(KC_T), COMBO_END};
 const uint16_t PROGMEM cmb_ms_btn3[] = {LALT_T(KC_R), LCTL_T(KC_S), COMBO_END};
 const uint16_t PROGMEM cmb_lng1[] = {LCTL_T(KC_S), LCS_T(KC_G), COMBO_END};
 const uint16_t PROGMEM cmb_lng2[] = {LT(_BS, KC_F), RCTL_T(KC_O), COMBO_END};
-const uint16_t PROGMEM cmb_int4[] = {KC_Z, KC_C, COMBO_END};
+const uint16_t PROGMEM cmb_int4[] = {KC_H, KC_C, COMBO_END};
 const uint16_t PROGMEM cmb_os_sh1[] = {KC_M, KC_C, COMBO_END};
 const uint16_t PROGMEM cmb_os_sh2[] = {KC_K, KC_DOT, COMBO_END};
-const uint16_t PROGMEM cmb_ignr_rl1[] = {KC_Z, KC_M, COMBO_END};
+const uint16_t PROGMEM cmb_ignr_rl1[] = {KC_H, KC_M, COMBO_END};
 const uint16_t PROGMEM cmb_ignr_rl2[] = {KC_DOT, KC_COMM, COMBO_END};
 
 // clang-format off
@@ -650,7 +650,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   [_BS] = LAYOUT_universal(
     KC_B           ,KC_L         ,KC_D         ,KC_W         ,KC_DEL        ,                                     KC_DEL         ,KC_Q          ,KC_U           ,KC_Y          ,KC_X           ,
     LGUI_T(KC_N)   ,LALT_T(KC_R) ,LSFT_T(KC_T) ,LCTL_T(KC_S) ,LCS_T(KC_G)   ,                                     LT(_BS,KC_F)   ,RCTL_T(KC_O)  ,RSFT_T(KC_A)   ,RALT_T(KC_I)  ,RGUI_T(KC_E)   ,
-    KC_H           ,KC_Z         ,KC_M         ,KC_C         ,KC_V          ,                                     KC_J           ,KC_K          ,KC_DOT         ,KC_COMM       ,KC_MINS        ,
+    KC_Z           ,KC_H         ,KC_M         ,KC_C         ,KC_V          ,                                     KC_J           ,KC_K          ,KC_DOT         ,KC_COMM       ,KC_MINS        ,
     LT(_GM,KC_NO)  ,LALT(KC_PSCR),LSFT(KC_PSCR),KC_WHOM      ,LT(_NV,KC_SPC),LT(_FN,KC_P),LT(_FN,KC_BSPC),LT(_SM,KC_ENT) ,KC_WHOM       ,RSFT(KC_PSCR)  ,RALT(KC_PSCR) ,LT(_GM,KC_NO)) ,
 
   [_GM] = LAYOUT_universal(
